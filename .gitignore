@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.env
+*.log
+data/
+logs/
+snapshots/
+weights/
+*.pt
+*.pth
+*.ckpt
