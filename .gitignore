@@ -5,10 +5,10 @@ venv/
 env/
 .env
 *.log
-data/
 logs/
 snapshots/
 weights/
 *.pt
 *.pth
 *.ckpt
+tempCodeRunnerFile.py

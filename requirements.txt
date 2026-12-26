@@ -1,0 +1,39 @@
+# Autonomous Ransomware Behaviour Predictor
+# Python Requirements
+# ==========================================
+# Install with: pip install -r requirements.txt
+
+# Core ML Framework
+tensorflow>=2.13.0
+keras>=2.13.0
+
+# Scientific computing
+numpy>=1.24.0
+scipy>=1.11.0
+
+# Graph ML (optional — used for advanced topology analysis)
+# spektral>=1.2.0       # Install separately if needed
+# networkx>=3.0
+
+# Explainability
+shap>=0.43.0            # SHAP values for feature attribution
+
+# Data processing
+pandas>=2.0.0
+
+# Windows Event Log (Windows only)
+# pywin32>=306          # Windows only: pip install pywin32
+
+# Visualization (optional — for dashboard mode)
+# matplotlib>=3.7.0
+# plotly>=5.15.0
+
+# Networking (for webhook SOC alerts)
+# requests>=2.31.0
+
+# Utilities
+tqdm>=4.65.0
+python-dateutil>=2.8.2
+
+# Development / testing
+pytest>=7.4.0

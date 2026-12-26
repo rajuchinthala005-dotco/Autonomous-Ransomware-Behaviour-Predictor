@@ -1,75 +1,190 @@
-import pandas as pd
-import torch
-import torch.nn as nn
-from sklearn.preprocessing import StandardScaler
 import numpy as np
+import random
+import networkx as nx
+import matplotlib.pyplot as plt
 
-# Load data
-train = pd.read_csv("data/MLran_X_train_RFE.csv")
-test = pd.read_csv("data/MLran_X_test_RFE.csv")
+print(" Autonomous Ransomware Predictor Starting...\n")
 
-# Normalize
-scaler = StandardScaler()
-train = scaler.fit_transform(train)
-test = scaler.transform(test)
+# ================================
+# MODULE 1: Graph Builder + PRO VISUAL
+# ================================
+def build_graph():
+    print("[1] Building Graph...")
 
-train = torch.tensor(train, dtype=torch.float32)
-test = torch.tensor(test, dtype=torch.float32)
+    G = nx.DiGraph()
 
-# Model
-class Model(nn.Module):
-    def __init__(self, dim):
-        super().__init__()
-        self.encoder = nn.Linear(dim, 32)
-        self.lstm = nn.LSTM(32, 32, batch_first=True)
-        self.decoder = nn.Linear(32, dim)
+    # Nodes
+    G.add_node("proc_1")
+    G.add_node("file_1")
+    G.add_node("file_2")
 
-    def forward(self, x):
-        x = torch.relu(self.encoder(x))
-        x = x.unsqueeze(1)
-        x, _ = self.lstm(x)
-        x = x.squeeze(1)
-        return self.decoder(x)
+    # Edges
+    G.add_edge("proc_1", "file_1")
+    G.add_edge("proc_1", "file_2")
 
-model = Model(train.shape[1])
-optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
-loss_fn = nn.MSELoss()
+    # ============================
+    #  PRO GRAPH VISUALIZATION
+    # ============================
+    plt.figure(figsize=(7, 5))
 
-# Train
-print("Training...")
-for epoch in range(10):
-    optimizer.zero_grad()
-    output = model(train)
-    loss = loss_fn(output, train)
-    loss.backward()
-    optimizer.step()
-    print(f"Epoch {epoch} Loss {loss.item()}")
+    pos = nx.spring_layout(G, seed=42)  # stable layout
 
-# Predict
-print("\nPredicting...")
-with torch.no_grad():
-    recon = model(test)
-    error = torch.mean((test - recon)**2, dim=1)
+    # Node coloring
+    node_colors = []
+    for node in G.nodes():
+        if "proc" in node:
+            node_colors.append("red")        # Process
+        else:
+            node_colors.append("skyblue")    # File
 
-# Solve 5 problems
-threshold = error.mean() + error.std()
-risk_score = error.mean().item()
+    # Draw nodes
+    nx.draw_networkx_nodes(
+        G, pos,
+        node_color=node_colors,
+        node_size=2500
+    )
 
-# Explainability
-top_features = np.argsort(error.numpy())[-5:]
-print("Top suspicious features:", top_features)
+    # Draw edges with arrows
+    nx.draw_networkx_edges(
+        G, pos,
+        arrowstyle='->',
+        arrowsize=20,
+        edge_color='gray',
+        width=2
+    )
 
-# Output
-print("\n=== RESULT ===")
-print("Risk Score:", risk_score)
-print("Threshold:", threshold.item())
+    # Draw labels
+    nx.draw_networkx_labels(
+        G, pos,
+        font_size=11,
+        font_weight='bold'
+    )
 
-if risk_score > threshold:
-    print("\n🚨 Ransomware BEFORE encryption detected!")
-    print("⚡ Killing process...")
-    print("📸 Backup files...")
-    print("🌐 Network isolation...")
-else:
-    print("\n✅ System Safe")
+    plt.title(" Ransomware Behavior Graph\n(Process → File Interaction)", fontsize=13)
+    plt.axis('off')
+    plt.tight_layout()
+    plt.show()
 
-print("\n✔ Solved 5 Problems Successfully")
+    # ============================
+    # Data for pipeline
+    # ============================
+    nodes = {
+        "proc_1": {
+            "type": "process",
+            "features": {
+                "pid": 1234,
+                "is_signed": 0,
+                "is_system": 0,
+                "exec_from_temp": 1,
+                "shadow_copy_access": 1,
+                "file_ops_count": random.randint(20, 80),
+                "delete_ops_count": random.randint(5, 30)
+            }
+        }
+    }
+
+    edges = list(G.edges)
+
+    return nodes, edges
+
+
+# ================================
+# MODULE 2: SSTGT Model (Simulated)
+# ================================
+def run_sstgt(nodes):
+    print("[2] Running SSTGT Model...")
+    values = [random.random() for _ in range(5)]
+    risk_score = np.mean(values)
+    print("Initial Risk Score:", risk_score)
+    return risk_score
+
+
+# ================================
+# MODULE 3: Explainability
+# ================================
+def explain(nodes):
+    print("[3] Explainability...")
+    print("Top suspicious nodes:", nodes)
+
+
+# ================================
+# MODULE 4: Autonomous Response
+# ================================
+def autonomous_response(risk):
+    print("[4] Autonomous Response...")
+    if risk > 0.5:
+        print(" Threat Detected → Taking Action")
+        print(" Killing process...")
+        print(" Backup files...")
+        print(" Isolating system...")
+    else:
+        print(" System Safe")
+
+
+# ================================
+# MODULE 5: False Positive Reduction
+# ================================
+class FalsePositiveReducer:
+
+    def evaluate(self, result, snapshots, model=None):
+        raw = result["combined_risk"]
+
+        snap = snapshots[-1]
+        nodes = snap.nodes
+
+        modifier = 1.0
+
+        for node_id, node_data in nodes.items():
+            feats = node_data.get("features", {})
+
+            if feats.get("shadow_copy_access", 0) == 1:
+                modifier *= 1.2
+
+            if feats.get("is_signed", 0) == 1:
+                modifier *= 0.5
+
+        adjusted = raw * modifier
+        adjusted = max(0, min(1, adjusted))
+
+        return {
+            "combined_risk_adjusted": adjusted
+        }
+
+
+# ================================
+# SNAPSHOT CLASS
+# ================================
+class Snapshot:
+    def __init__(self, nodes, edges):
+        self.nodes = nodes
+        self.edges = edges
+        self.node_index = {"proc_1": 0}
+
+
+# ================================
+# MAIN PIPELINE
+# ================================
+if __name__ == "__main__":
+
+    nodes, edges = build_graph()
+
+    risk_score = run_sstgt(nodes)
+
+    explain(nodes)
+
+    autonomous_response(risk_score)
+
+    print("[5] False Positive Reduction...")
+
+    fp = FalsePositiveReducer()
+    snap = Snapshot(nodes, edges)
+
+    result = {
+        "combined_risk": risk_score
+    }
+
+    adjusted = fp.evaluate(result, snapshots=[snap])
+
+    print("Final Risk after FP reduction:", adjusted["combined_risk_adjusted"])
+
+    print("\n✔ Pipeline Execution Completed")
